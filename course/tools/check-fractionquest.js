@@ -26,6 +26,7 @@ module.exports = async function checkFractionQuest({ evaluate, expect, go, call 
     "thought-cancel": [sum3, sum5],
     "thought-all": [q(20), q(12), q(7), q(11), q(42), q(24), q(18), q(15)],
     "thought-proof": [q(2)],
+    "telescope-vanilka": [sub(q(1,2), q(1,20)), sub(q(1,1), q(1,10))],
   };
   for (const quest of quests) {
     const inputs = quest.cases.flatMap(c => c.steps).filter(s => s.accept);
@@ -116,7 +117,7 @@ module.exports = async function checkFractionQuest({ evaluate, expect, go, call 
   expect("fractionquest: правильні й хибні кроки, читання, зміна задач, пари, повтори", !result.failed.length, JSON.stringify(result));
   await call("Page.reload");
   await new Promise(resolve => setTimeout(resolve, 600));
-  expect("fractionquest: п'ять завершень переживають reload", await evaluate("[...document.querySelectorAll('.fractionquest')].every(n => n.closest('.block').querySelector('.done-mark').textContent === '✓')"));
+  expect("fractionquest: шість завершень переживають reload", await evaluate("[...document.querySelectorAll('.fractionquest')].every(n => n.closest('.block').querySelector('.done-mark').textContent === '✓')"));
   const image = await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve({w:image.naturalWidth,h:image.naturalHeight}); image.onerror = () => resolve(null); image.src = 'img/l09-one-piece-crew.png'; })`);
   expect("One Piece: локальний квадратний атлас завантажено", image && image.w > 500 && image.w === image.h, JSON.stringify(image));
   for (const width of [320, 380, 1366]) {

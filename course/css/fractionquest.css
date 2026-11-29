@@ -9,6 +9,7 @@
 .fractionquest .fq-robin { background-position: 100% 0; }
 .fractionquest .fq-franky { background-position: 0 100%; }
 .fractionquest .fq-usopp { background-position: 100% 100%; }
+.fractionquest .fq-vanilka { background-image: url('../img/vanilka.png'); background-size: cover; background-position: center top; }
 .fractionquest .fq-question { font-size: 18px; overflow-wrap: anywhere; }
 .fractionquest .fq-controls { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 12px 0; }
 .fractionquest .fq-controls .answer-input { width: 100%; max-width: 250px; box-sizing: border-box; }

@@ -1,8 +1,9 @@
 /* Кроки міркування: спроба, підказка, пояснення, друга задача. */
 const FRACTIONQUEST = (function () {
   const el = COURSE.el;
-  const heroes = { nami: "Намі", robin: "Робін", franky: "Френкі", usopp: "Усопп" };
-  const fromHero = { ...heroes, usopp: "Усоппа" };
+  const heroes = { nami: "Намі", robin: "Робін", franky: "Френкі", usopp: "Усопп", vanilka: "Ванілька" };
+  const fromHero = { ...heroes, usopp: "Усоппа", vanilka: "Ванільки" };
+  const portraitOrigin = { vanilka: "поні зі стайні, де катається Ліза" };
 
   function train(cfg, onDone) {
     let at = 0, stepAt = 0, notified = false;
@@ -32,7 +33,7 @@ const FRACTIONQUEST = (function () {
       stage.replaceChildren();
       const title = el("h3", { class: "fq-heading", tabindex: "-1", text: heroes[hero] + ": " + item.title });
       stage.append(el("div", { class: "fq-guide" },
-        el("div", { class: "fq-portrait fq-" + hero, role: "img", "aria-label": heroes[hero] + " з One Piece" }),
+        el("div", { class: "fq-portrait fq-" + hero, role: "img", "aria-label": heroes[hero] + (portraitOrigin[hero] ? ", " + portraitOrigin[hero] : " з One Piece") }),
         el("div", {}, title, el("p", { text: item.scene }))));
       stage.append(el("p", { class: "fq-question", html: step.ask }));
       const controls = el("div", { class: "fq-controls" });
