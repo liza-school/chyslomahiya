@@ -86,6 +86,9 @@ function connect(url) {
 }
 
 const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09"];
+// Повний список для головної. l10 — короткий бонус-урок (телескоп № 12(1)),
+// свідомо без повної структури (spell/trap/life/game), тож не в LESSONS.
+const ALL_LESSONS = [...LESSONS, "l10"];
 
 (async () => {
   const cdp = connect(await browserWs());
@@ -114,7 +117,7 @@ const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09"];
   /* ---------- сторінки ---------- */
 
   const cards = await evaluate("document.querySelectorAll('.card').length");
-  expect("головна намалювалась", cards === LESSONS.length, "карток: " + cards);
+  expect("головна намалювалась", cards === ALL_LESSONS.length, "карток: " + cards);
 
   for (const id of LESSONS) {
     const blocks = await go("#/l/" + id);

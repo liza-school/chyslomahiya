@@ -48,7 +48,6 @@ module.exports = async function checkCommonDen({ evaluate, expect, go, call }) {
     "7": sub(q(1), add(add(q(0,5,24), q(0,5,16)), q(0,11,48))),
     "8": sub(add(q(32,5,10), q(30,1,6)), q(28,1,3)),
     "9": add(q(0,1,15), q(0,1,12)),
-    "12(1)": sub(q(0,1,2), q(0,1,20)),
   };
   let lesson;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/lessons/l09.js"), "utf8"), { COURSE: { addLesson: value => { lesson = value; } } });
@@ -57,7 +56,7 @@ module.exports = async function checkCommonDen({ evaluate, expect, go, call }) {
     const actual = read(text), wanted = expected[b.num];
     return actual[0] * wanted[1] !== wanted[0] * actual[1];
   })).map(b => b.num);
-  expect("l09: усі 42 відповіді незалежно пораховано з умов фото; №4(1) — розібраний зразок", problems.length === 42 && bad.length === 0, bad.join(", "));
+  expect("l09: усі 41 відповіді незалежно пораховано з умов фото; №4(1) — розібраний зразок", problems.length === 41 && bad.length === 0, bad.join(", "));
   expect("l09: рівно дев'ять обов'язкових домашніх", JSON.stringify(problems.filter(b => b.homework === true).map(b => b.num)) ===
     JSON.stringify(["1(2)", "1(4)", "1(6)", "1(8)", "2(2)", "2(4)", "2(6)", "2(8)", "2(10)"]));
   expect("l09: усі ID унікальні, останній блок — summary", new Set(lesson.blocks.filter(b => b.id).map(b => b.id)).size === lesson.blocks.filter(b => b.id).length && lesson.blocks.at(-1).type === "summary");

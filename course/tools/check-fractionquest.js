@@ -4,9 +4,11 @@ const os = require("os");
 const path = require("path");
 
 module.exports = async function checkFractionQuest({ evaluate, expect, go, call }) {
-  let lesson;
+  let lesson, lesson10;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/lessons/l09.js"), "utf8"), { COURSE: { addLesson: value => { lesson = value; } } });
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/lessons/l10.js"), "utf8"), { COURSE: { addLesson: value => { lesson10 = value; } } });
   const quests = lesson.blocks.filter(b => b.type === "fractionquest");
+  const questsL10 = lesson10.blocks.filter(b => b.type === "fractionquest");
   const q = (n, d = 1) => [BigInt(n), BigInt(d)];
   const add = (a, b) => [a[0] * b[1] + b[0] * a[1], a[1] * b[1]];
   const sub = (a, b) => [a[0] * b[1] - b[0] * a[1], a[1] * b[1]];
@@ -28,7 +30,7 @@ module.exports = async function checkFractionQuest({ evaluate, expect, go, call 
     "thought-proof": [q(2)],
     "telescope-vanilka": [sub(q(1,2), q(1,20)), sub(q(1,1), q(1,10))],
   };
-  for (const quest of quests) {
+  for (const quest of [...quests, ...questsL10]) {
     const inputs = quest.cases.flatMap(c => c.steps).filter(s => s.accept);
     expect(quest.id + ": усі форми числових відповідей точні", inputs.length === expectedInputs[quest.id].length &&
       inputs.every((step, i) => step.accept.every(text => equal(read(text), expectedInputs[quest.id][i]))));
@@ -117,7 +119,7 @@ module.exports = async function checkFractionQuest({ evaluate, expect, go, call 
   expect("fractionquest: правильні й хибні кроки, читання, зміна задач, пари, повтори", !result.failed.length, JSON.stringify(result));
   await call("Page.reload");
   await new Promise(resolve => setTimeout(resolve, 600));
-  expect("fractionquest: шість завершень переживають reload", await evaluate("[...document.querySelectorAll('.fractionquest')].every(n => n.closest('.block').querySelector('.done-mark').textContent === '✓')"));
+  expect("fractionquest: п'ять завершень переживають reload", await evaluate("[...document.querySelectorAll('.fractionquest')].every(n => n.closest('.block').querySelector('.done-mark').textContent === '✓')"));
   const image = await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve({w:image.naturalWidth,h:image.naturalHeight}); image.onerror = () => resolve(null); image.src = 'img/l09-one-piece-crew.png'; })`);
   expect("One Piece: локальний квадратний атлас завантажено", image && image.w > 500 && image.w === image.h, JSON.stringify(image));
   for (const width of [320, 380, 1366]) {
