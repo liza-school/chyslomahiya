@@ -85,7 +85,7 @@ function connect(url) {
   return { send, open, events };
 }
 
-const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09"];
+const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09", "l11"];
 // Повний список для головної. l10 — короткий бонус-урок (телескоп № 12(1)),
 // свідомо без повної структури (spell/trap/life/game), тож не в LESSONS.
 const ALL_LESSONS = [...LESSONS, "l10"];
@@ -902,6 +902,7 @@ const ALL_LESSONS = [...LESSONS, "l10"];
   await require("./check-fractions.js")({ evaluate, expect, go });
   await require("./check-commonden.js")({ evaluate, expect, go, call });
   await require("./check-fractionquest.js")({ evaluate, expect, go, call });
+  await require("./check-productgrid.js")({ evaluate, expect, go, call });
   await require("./check-parts.js")({ evaluate, expect, go, call });
 
   /* ---------- телефон і планшет ---------- */

@@ -119,6 +119,7 @@ const COURSE = (function () {
     crossout: "викреслюй",
     digitpos: "N-те місце",
     commonden: "спільний знаменник",
+    productgrid: "множення на сітці",
     fractionquest: "експедиція з дробами",
     homework: "домашнє",
   };
@@ -156,8 +157,14 @@ const COURSE = (function () {
   }
 
   /* Відповідь до задачі без симулятора: число або слово, порівнюється мʼяко, пробіли всередині не рахуються. */
-  function answerBox(accept, onRight) {
-    const squeeze = (text) => normalize(text).replace(/\s+/g, "");
+  function answerBox(accept, onRight, answerFormat) {
+    const squeeze = (text) => {
+      const value = normalize(text);
+      // Зберігаємо пробіл між цілою і дробовою частинами мішаного числа.
+      if (answerFormat === "number") return value.replace(/\s*\/\s*/g, "/").replace(/,/g, ".").replace(/−/g, "-");
+      if (answerFormat === "expression") return value.replace(/\s+/g, "").replace(/([0-9a-z)])[·*](?=[a-z(])/g, "$1").replace(/,/g, ".").replace(/−/g, "-");
+      return value.replace(/\s+/g, "");
+    };
     const wanted = accept.map(squeeze);
     const field = el("input", { class: "answer-input", type: "text", placeholder: "Відповідь", autocomplete: "off" });
     const verdict = el("div", { class: "verdict" });
@@ -275,7 +282,7 @@ const COURSE = (function () {
       } else if (b.hint) {
         body.push(el("details", {}, el("summary", { text: "Підказка" }), el("div", { html: b.hint })));
       }
-      if (b.answer) body.push(answerBox(b.answer, solve));
+      if (b.answer) body.push(answerBox(b.answer, solve, b.answerFormat));
       if (b.solution) {
         body.push(el("details", {}, el("summary", { text: "Розвʼязання" }), el("div", { html: b.solution })));
       }
@@ -390,6 +397,7 @@ const COURSE = (function () {
     crossout: (b, ctx) => gaussBlock(b, ctx, DIGITS.crossout, "Викресли зайве"),
     digitpos: (b, ctx) => gaussBlock(b, ctx, DIGITS.digitpos, "Цифра на N-му місці"),
     commonden: (b, ctx) => gaussBlock(b, ctx, COMMONDEN.strips, "Спільна мірка"),
+    productgrid: (b, ctx) => gaussBlock(b, ctx, PRODUCTGRID.create, "Частина від частини"),
     fractionquest: (b, ctx) => gaussBlock(b, ctx, FRACTIONQUEST.train, "Експедиція з дробами"),
 
     /* Скриньки факторіала: картинка з кнопками, нічого не зараховує. */
@@ -638,7 +646,7 @@ const COURSE = (function () {
 
   /* ---------- прогрес ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "fractionquest"]);
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "productgrid", "fractionquest"]);
 
   function blockKey(lesson, block, index) {
     return lesson.id + ":" + (block.id || block.type + index);
@@ -652,7 +660,7 @@ const COURSE = (function () {
       const block = lesson.blocks[index];
       if (!CHECKABLE.has(block.type)) continue;
       // Ці пісочниці не викликають onDone й не повинні блокувати повний прогрес.
-      if (block.type === "commonden" && block.goal === "play") continue;
+      if (block.goal === "play" && (block.type === "commonden" || block.type === "productgrid")) continue;
       total += 1;
       if (isDone(blockKey(lesson, block, index))) done += 1;
     }
