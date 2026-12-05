@@ -1,4 +1,4 @@
-// Урок 11: перетин на сітці, змішані відповіді, фінальна вправа й ДЗ.
+// Урок 11: порції по кроках, ретро, старі зарахування й ДЗ.
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -11,17 +11,32 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
   });
   const problems = lesson.blocks.filter(block => block.type === "problem");
   const numbers = ["6(3)", "6(4)", "6(5)", "6(8)", "6(11)", "6(12)"];
-  expect("l11: 67 унікальних підпунктів, рівно шість заданих домашніх",
-    problems.length === 67 && new Set(problems.map(problem => problem.num)).size === 67 &&
+  const duplicates = ["2(3)", "2(4)", "5(1)", "5(2)", "5(3)", "5(4)"];
+  expect("l11: 61 унікальна задача з підручника, рівно шість домашніх",
+    problems.length === 61 && new Set(problems.map(problem => problem.question.match(/<b>(.*)<\/b>/)[1])).size === 61 &&
+    problems.every(problem => !duplicates.includes(problem.num)) &&
     JSON.stringify(problems.filter(problem => problem.homework).map(problem => problem.num)) === JSON.stringify(numbers));
 
   await go("#/l/l11");
   const saved = await evaluate("localStorage.getItem('chyslomahiya.v1')");
+  await evaluate(`(() => {
+    const saved = JSON.parse(localStorage.getItem('chyslomahiya.v1') || '{"done":{}}');
+    saved.done['l11:p2-3'] = true;
+    saved.done['l11:p5-4'] = true;
+    localStorage.setItem('chyslomahiya.v1', JSON.stringify(saved));
+  })()`);
+  await call("Page.reload");
+  await new Promise(resolve => setTimeout(resolve, 600));
+  expect("l11: зарахування старих повторів перейшли до №1(3) і №4(4)", await evaluate(`
+    ['1(3)', '4(4)'].every(num => document.querySelector('[data-problem="' + num + '"] .done-mark').textContent === '✓')`));
+
   const grids = await evaluate(`(() => {
-    const play = document.querySelector('[data-exercise="pie-play"]');
-    const goal = document.querySelector('[data-exercise="pie-goal"]');
-    const postcard = document.querySelector('[data-exercise="postcard"]');
-    const count = element => [element.querySelectorAll('.product-cell').length, element.querySelectorAll('.overlap').length];
+    const find = id => document.querySelector('[data-exercise="' + id + '"]');
+    const [coins, coinsGoal, play, goal, transfer, postcard] =
+      ['pie-play', 'coins-goal', 'strip-play', 'pie-goal', 'strip-transfer', 'postcard'].map(find);
+    const next = block => block.querySelector('[data-act="product-next"]').click();
+    const finish = block => [1, 2, 3].forEach(() => next(block));
+    const count = (block, selector) => block.querySelectorAll(selector).length;
     const set = (name, value) => {
       const select = play.querySelector('[data-field="' + name + '"]');
       select.value = value;
@@ -29,25 +44,47 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
     };
     const submit = (block, value) => {
       block.querySelector('.answer-input').value = value;
-      block.querySelector('.btn').click();
+      block.querySelector('[data-act="product-check"]').click();
     };
-    const initial = count(play);
-    set('width-num', '0');
-    const zero = count(play);
-    set('width-num', '4');
-    set('width-den', '2');
-    const whole = count(play);
+    const countCoins = [count(coins, '.product-pile'), count(coins, '.product-coin')];
+    next(coins);
+    countCoins.push(count(coins, '.product-coin.portion'));
+    next(coins);
+    countCoins.push(count(coins, '.product-pile'), count(coins, '.product-remainder .product-coin'));
+    next(coins);
+    countCoins.push(count(coins, '.product-coin.selected'));
+    finish(coinsGoal);
+    submit(coinsGoal, '1/3');
+    set('base-num', '0');
+    finish(play);
+    const zero = count(play, '.portion-strip');
+    set('base-num', '4');
+    set('base-den', '2');
+    finish(play);
+    const whole = play.querySelector('.portion-strip').style.width;
+    finish(goal);
+    const strip = [goal.querySelector('.portion-strip').style.width, count(goal, '.portion-strip .product-cell'), count(goal, '.portion-strip .selected')];
     submit(goal, '6/20');
     const unsimplified = goal.querySelector('.verdict').textContent.includes('скорот');
     const before = goal.querySelector('.done-mark').textContent;
     submit(goal, '3 / 10');
+    finish(transfer);
+    submit(transfer, '3/14');
+    const area = [count(postcard, '.product-cell')];
+    next(postcard);
+    area.push(count(postcard, '.product-cell.portion'));
+    next(postcard);
+    area.push(count(postcard, '.product-cell'));
+    next(postcard);
+    area.push(count(postcard, '.product-cell'), count(postcard, '.product-cell.selected'));
     submit(postcard, '1/2');
-    return { initial, zero, whole, goal: count(goal), postcard: count(postcard), before, unsimplified,
-      done: [play, goal, postcard].map(block => block.querySelector('.done-mark').textContent) };
+    return { countCoins, zero, whole, strip, area, before, unsimplified,
+      done: [coins, coinsGoal, play, goal, transfer, postcard].map(block => block.querySelector('.done-mark').textContent) };
   })()`);
-  expect("l11: сітка змінює перетин, зараховує тільки скорочені відповіді у вправах",
-    JSON.stringify(grids) === JSON.stringify({ initial: [12, 6], zero: [12, 0], whole: [6, 4],
-      goal: [20, 6], postcard: [12, 6], before: "", unsimplified: true, done: ["", "✓", "✓"] }), JSON.stringify(grids));
+  expect("l11: ґалеони, смужка й листівка показують поділ по черзі та перевіряють скорочений дріб",
+    JSON.stringify(grids) === JSON.stringify({ countCoins: [4, 12, 9, 3, 3, 6], zero: 0, whole: "100%",
+      strip: ["40%", 4, 3], area: [3, 2, 9, 12, 6], before: "", unsimplified: true,
+      done: ["", "✓", "", "✓", "✓", "✓"] }), JSON.stringify(grids));
 
   const homework = await evaluate(`(() => {
     const task = document.querySelector('[data-problem="8(6)"]');
@@ -70,33 +107,54 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
     !homework.collision && !homework.failures.length && homework.done === 6 &&
     homework.summary.includes("6 з 6") && homework.mixed && homework.minus, JSON.stringify(homework));
 
-  const quest = await evaluate(`(() => {
-    const block = document.querySelector('[data-exercise="telescope-product"]');
-    const solve = (index, choice, answer) => {
+  const quests = await evaluate(`(() => {
+    const solve = (block, index, answers) => {
       block.querySelector('[data-case="' + index + '"]').click();
-      block.querySelector('[data-choice="' + choice + '"]').click();
-      block.querySelector('[data-act="next"]').click();
-      block.querySelector('.answer-input').value = answer;
-      block.querySelector('[data-act="check"]').click();
-      block.querySelector('[data-act="next"]').click();
+      for (const answer of answers) {
+        if (typeof answer === 'number') {
+          block.querySelector('[data-choice="' + answer + '"]').click();
+        } else {
+          block.querySelector('.answer-input').value = answer;
+          block.querySelector('[data-act="check"]').click();
+        }
+        block.querySelector('[data-act="next"]').click();
+      }
       return block.querySelector('.done-mark').textContent;
     };
-    return [solve(0, 1, '5/8'), solve(1, 2, '4/5')];
+    return [
+      ['cancel-before-product', [0, '5/6'], [1, '4/15']],
+      ['powers-retro', [2, '1/2'], ['-1/6', '1/12']],
+      ['distribute-choose', [1, '7'], [2, '49/40']],
+      ['telescope-product', [1, '5/8'], [2, '4/5']],
+    ].map(([id, first, second]) => {
+      const block = document.querySelector('[data-exercise="' + id + '"]');
+      return [solve(block, 0, first), solve(block, 1, second)];
+    });
   })()`);
-  expect("l11: Ванілька зараховує обидві розминки разом", JSON.stringify(quest) === '["","✓"]');
+  expect("l11: чотири покрокові тренажери зараховують вправу після обох задач",
+    quests.length === 4 && quests.every(([first, second]) => first === "" && second === "✓"), JSON.stringify(quests));
   await call("Page.reload");
   await new Promise(resolve => setTimeout(resolve, 600));
-  expect("l11: сітка, ДЗ і розминка збережені після перезавантаження", await evaluate(`
-    ['pie-goal', 'postcard', 'telescope-product'].every(id => document.querySelector('[data-exercise="' + id + '"] .done-mark').textContent === '✓') &&
+  expect("l11: нові тренажери, ДЗ і старі зарахування збережені після перезавантаження", await evaluate(`
+    ['coins-goal', 'pie-goal', 'strip-transfer', 'postcard', 'cancel-before-product', 'powers-retro', 'distribute-choose', 'telescope-product'].every(id =>
+      document.querySelector('[data-exercise="' + id + '"] .done-mark').textContent === '✓') &&
+    document.querySelector('[data-problem="4(4)"] .done-mark').textContent === '✓' &&
     document.querySelector('.homework-overview').textContent.includes('6 з 6')`));
 
   await call("Emulation.setDeviceMetricsOverride", { width: 380, height: 840, deviceScaleFactor: 1, mobile: true });
-  await evaluate("document.querySelector('[data-exercise=pie-play]').scrollIntoView({block:'center'})");
-  await new Promise(resolve => setTimeout(resolve, 150));
-  const shot = await call("Page.captureScreenshot", { format: "png" });
-  const screenshot = path.join(os.tmpdir(), "chys-l11-grid-380.png");
-  fs.writeFileSync(screenshot, Buffer.from(shot.data, "base64"));
-  console.log("  Знімок: " + screenshot);
+  for (const [id, name] of [["pie-play", "coins"], ["pie-goal", "strip"]]) {
+    await evaluate(`(() => {
+      const block = document.querySelector('[data-exercise="${id}"]');
+      const next = block.querySelector('[data-act="product-next"]');
+      next.click(); next.click(); next.click();
+      block.scrollIntoView({ block: 'center' });
+    })()`);
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const shot = await call("Page.captureScreenshot", { format: "png" });
+    const screenshot = path.join(os.tmpdir(), "chys-l11-" + name + "-380.png");
+    fs.writeFileSync(screenshot, Buffer.from(shot.data, "base64"));
+    console.log("  Знімок: " + screenshot);
+  }
   await call("Emulation.clearDeviceMetricsOverride");
 
   const defaultUrl = await evaluate("location.href");

@@ -119,7 +119,7 @@ const COURSE = (function () {
     crossout: "викреслюй",
     digitpos: "N-те місце",
     commonden: "спільний знаменник",
-    productgrid: "множення на сітці",
+    productgrid: "частина від частини",
     fractionquest: "експедиція з дробами",
     homework: "домашнє",
   };
@@ -993,6 +993,15 @@ const COURSE = (function () {
     el: el,
     addLesson(lesson) {
       lessons.push(lesson);
+      // Після об'єднання повторів зараховуємо будь-яку з попередніх спроб.
+      let migrated = false;
+      lesson.blocks.forEach((block, index) => {
+        const key = blockKey(lesson, block, index);
+        if (isDone(key) || !block.progressFrom?.some(id => isDone(lesson.id + ":" + id))) return;
+        store.done[key] = true;
+        migrated = true;
+      });
+      if (migrated) save();
     },
     start() {
       window.addEventListener("hashchange", render);
