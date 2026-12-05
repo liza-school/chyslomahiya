@@ -276,18 +276,19 @@ const COURSE = (function () {
       if (b.pairs) body.push(GAUSS.pairs(b.pairs, solve));
       if (b.stairs) body.push(GAUSS.stairs(b.stairs, solve));
       if (b.piles) body.push(GAUSS.piles(b.piles, solve));
+      if (b.productgrid) body.push(PRODUCTGRID.create({ ...b.productgrid, accept: b.answer }, solve));
 
       if (b.hints && b.hints.length) {
         body.push(hintLadder(b.hints));
       } else if (b.hint) {
         body.push(el("details", {}, el("summary", { text: "Підказка" }), el("div", { html: b.hint })));
       }
-      if (b.answer) body.push(answerBox(b.answer, solve, b.answerFormat));
+      if (b.answer && !b.productgrid) body.push(answerBox(b.answer, solve, b.answerFormat));
       if (b.solution) {
         body.push(el("details", {}, el("summary", { text: "Розвʼязання" }), el("div", { html: b.solution })));
       }
 
-      if (!b.sim && !b.jugs && !b.pairs && !b.stairs && !b.piles && !b.answer) {
+      if (!b.sim && !b.jugs && !b.pairs && !b.stairs && !b.piles && !b.productgrid && !b.answer) {
         const verdict = el("div", { class: "verdict" });
         const selfBtn = el("button", { class: "btn", text: "Я розвʼязала ✓" });
         selfBtn.addEventListener("click", () => {

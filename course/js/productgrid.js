@@ -40,6 +40,34 @@ const PRODUCTGRID = (function () {
     board.replaceChildren(...(image ? [image, grid] : [grid]));
   }
 
+  function pizzaDisk(slices, label) {
+    const total = slices.reduce((sum, [size]) => sum + size, 0);
+    let start = 0;
+    const stops = [];
+    for (const [size, tone] of slices) {
+      const end = start + 360 * size / total;
+      const edge = Math.max(start, end - 2);
+      stops.push("var(--pizza-" + tone + ") " + start + "deg " + edge + "deg");
+      stops.push("var(--pizza-cut) " + edge + "deg " + end + "deg");
+      start = end;
+    }
+    return el("div", { class: "pizza-disk", role: label ? "img" : undefined, "aria-label": label,
+      style: "background-image:conic-gradient(" + stops.join(",") + ")" });
+  }
+
+  function drawPizza(board, stage, [baseNum, baseDen], [partNum, partDen]) {
+    const slices = [];
+    for (let slice = 0; slice < baseDen; slice++) {
+      const portion = stage > 0 && slice < baseNum;
+      const count = stage === 3 || (stage === 2 && portion) ? partDen : 1;
+      for (let index = 0; index < count; index++) {
+        const chosen = stage === 3 && portion && index < partNum;
+        slices.push([1 / count, chosen ? "selected" : portion ? "portion" : "whole"]);
+      }
+    }
+    board.replaceChildren(pizzaDisk(slices));
+  }
+
   function drawCoins(board, stage, [baseNum, baseDen], [partNum, partDen], total) {
     const portion = total * baseNum / baseDen;
     const piles = stage < 2 ? baseDen : partDen;
@@ -100,15 +128,18 @@ const PRODUCTGRID = (function () {
     const root = el("div", { class: "sim product-grid" });
     const board = el("div", { class: "product-board " + kind + (cfg.photo ? " with-photo" : ""), role: "img" });
     const readout = el("p", { class: "product-readout", "aria-live": "polite" });
-    const next = el("button", { type: "button", class: "btn", "data-act": "product-next", onclick: advance });
+    const question = el("span", { class: "product-question" });
+    const field = el("input", { class: "answer-input", type: "text", autocomplete: "off" });
+    const verdict = el("div", { class: "verdict", "aria-live": "polite" });
+    const check = el("button", { type: "submit", class: "btn", text: "Перевірити ✓", "data-act": "product-check" });
     const back = el("button", { type: "button", class: "ghost-btn", text: "Спочатку ↺", onclick: () => {
       reset();
-      next.focus();
+      field.focus();
     } });
-    const field = el("input", { class: "answer-input", type: "text", "aria-label": "Скорочений дріб", placeholder: "Скорочений дріб", autocomplete: "off" });
-    const verdict = el("div", { class: "verdict", "aria-live": "polite" });
-    const check = el("button", { type: "button", class: "btn", text: "Перевірити ✓", "data-act": "product-check", onclick: submit });
-    const response = el("div", {}, el("div", { class: "toolbar" }, field, check), verdict);
+    const form = el("form", { class: "product-form", onsubmit: submit },
+      el("label", { class: "product-field" }, question, field),
+      el("div", { class: "toolbar" }, check, back), verdict
+    );
 
     function result() {
       const numerator = base[0] * part[0];
@@ -122,13 +153,22 @@ const PRODUCTGRID = (function () {
       root.dataset.stage = stage;
       const start = base.join("/");
       const take = part.join("/");
+      const units = kind === "coins" ? "купок" : kind === "grid" ? "стовпчиків" : "частин";
+      const divisions = kind === "coins" ? "купок" : kind === "grid" ? "рядків" : "частин";
       const steps = [
         kind === "coins" ? "Ціле — " + cfg.total + " ґалеонів." : "Перед тобою ціле.",
         "Виділено " + start + " від цілого. Це порція для наступного кроку.",
-        "Виділену порцію поділено на " + part[1] + " рівних частин.",
-        "Взято " + take + " від порції " + start + ". Яка це частка від цілого?",
+        "Кількість рівних " + divisions + " у порції — " + part[1] + ".",
+        "Взято " + take + " від порції " + start + ".",
       ];
-      const picture = { strip: drawStrip, coins: drawCoins, grid: drawGrid }[kind];
+      const prompts = [
+        kind === "grid" ? "Ширина рамки — " + start + " від ширини листівки. Скільки стовпчиків займає рамка?"
+          : "Скільки " + units + " із " + base[1] + " треба відкласти, щоб отримати " + start + " від цілого?",
+        "Треба взяти " + take + " від порції. Скільки рівних " + divisions + " має бути в порції?",
+        "У порції є " + part[1] + " рівних частин. Скільки з них беремо, щоб мати " + take + " від порції?",
+        "Яку частку від цілого отримали? Впиши скорочений дріб.",
+      ];
+      const picture = { strip: drawStrip, coins: drawCoins, grid: drawGrid, pizza: drawPizza }[kind];
       picture(board, stage, base, part, kind === "coins" ? cfg.total : cfg.photo);
       let description = steps[stage];
       if (kind === "coins") {
@@ -138,44 +178,65 @@ const PRODUCTGRID = (function () {
       }
       board.setAttribute("aria-label", description);
       readout.textContent = steps[stage];
-      if (play && stage === 3) {
-        const answer = result();
-        readout.textContent = take + " від " + start + " = " + answer.raw + (answer.reduced !== answer.raw ? " = " + answer.reduced : "") + ".";
-      }
-      const actions = ["Відкласти " + start, "Поділити порцію на " + part[1], "Взяти " + part[0] + " з " + part[1]];
-      next.textContent = actions[stage] || "";
-      next.hidden = stage === 3;
+      question.textContent = "Крок " + (stage + 1) + " з 4. " + (cfg.prompts?.[stage] || prompts[stage]);
+      field.inputMode = stage === 3 ? "text" : "numeric";
+      field.placeholder = stage === 3 ? "Скорочений дріб" : "Кількість";
       back.hidden = stage === 0;
-      response.hidden = stage !== 3;
-    }
-
-    function advance() {
-      if (stage === 3) return;
-      stage++;
-      draw();
-      if (stage === 3) (play ? back : field).focus();
     }
 
     function reset() {
       stage = 0;
       field.value = "";
+      field.disabled = false;
+      check.disabled = false;
       verdict.textContent = "";
       verdict.className = "verdict";
       draw();
     }
 
-    function submit() {
-      if (stage !== 3 || play) return;
-      const value = field.value.trim().replace(/\s*\/\s*/g, "/");
+    function submit(event) {
+      event.preventDefault();
+      if (field.disabled) return;
+      const value = field.value.trim().replace(/\s*\/\s*/g, "/").replace(/,/g, ".");
+      if (stage < 3) {
+        const counts = [base[0], part[1], part[0]];
+        if (/^\d+$/.test(value) && Number(value) === counts[stage]) {
+          stage++;
+          field.value = "";
+          verdict.textContent = "";
+          verdict.className = "verdict";
+          draw();
+          field.focus();
+          return;
+        }
+        const clues = [
+          "Чисельник дробу " + base.join("/") + " показує, скільки частин відкласти.",
+          "Знаменник дробу " + part.join("/") + " показує, на скільки частин поділити порцію.",
+          "Чисельник дробу " + part.join("/") + " показує, скільки частин порції взяти.",
+        ];
+        verdict.className = "verdict no";
+        verdict.textContent = value ? (cfg.clues?.[stage] || clues[stage]) : "Впиши кількість.";
+        return;
+      }
+
       const answer = result();
-      if (value && (value === answer.reduced || value === answer.whole)) {
+      const aliases = cfg.accept || [];
+      if (value && (value === answer.reduced || value === answer.whole || aliases.some(alias => alias.replace(/,/g, ".") === value))) {
         verdict.className = "verdict ok";
-        verdict.textContent = "Так. " + part.join("/") + " від " + base.join("/") + " = " + answer.reduced + ".";
-        onDone();
+        const simplified = answer.whole || answer.reduced;
+        const product = answer.raw === simplified ? simplified : answer.raw + " = " + simplified;
+        verdict.textContent = "Так. " + part.join("/") + " від " + base.join("/") + " = " + product + ".";
+        if (cfg.afterAnswer) verdict.textContent += " " + cfg.afterAnswer;
+        field.disabled = true;
+        check.disabled = true;
+        back.focus();
+        if (!play) onDone();
         return;
       }
       verdict.className = "verdict no";
-      verdict.textContent = value === answer.raw ? "Частку знайдено. Тепер скороти дріб." : "Звір із цілим. Запиши, яку частину всього взяли.";
+      verdict.textContent = !value ? "Впиши частку від цілого." : value === answer.raw
+        ? "Частку знайдено. Тепер скороти дріб."
+        : "Звір із цілим. Запиши, яку частину всього взяли.";
     }
 
     root.append(el("p", { text: cfg.intro }));
@@ -185,14 +246,10 @@ const PRODUCTGRID = (function () {
         fractionControls("Частка від порції", "part", part, reset)
       ));
     }
-    root.append(board, readout, el("div", { class: "toolbar" }, next, back));
-    if (!play) {
-      field.addEventListener("keydown", event => { if (event.key === "Enter") check.click(); });
-      root.append(response);
-    }
+    root.append(board, readout, form);
     draw();
     return root;
   }
 
-  return { create };
+  return { create, pizzaDisk };
 })();

@@ -36,6 +36,7 @@ const FRACTIONQUEST = (function () {
         el("div", { class: "fq-portrait fq-" + hero, role: "img", "aria-label": heroes[hero] + (portraitOrigin[hero] ? ", " + portraitOrigin[hero] : " з One Piece") }),
         el("div", {}, title, el("p", { text: item.scene }))));
       stage.append(el("p", { class: "fq-question", html: step.ask }));
+      if (step.pizza) stage.append(PRODUCTGRID.pizzaDisk(step.pizza.slices, step.pizza.label));
       const controls = el("div", { class: "fq-controls" });
       const feedback = el("div", { class: "sim-verdict", "aria-live": "polite" });
       const next = el("button", { class: "btn", "data-act": "next", text: stepAt + 1 < item.steps.length ? "Наступний крок →" : "Завершити задачу ✓" });

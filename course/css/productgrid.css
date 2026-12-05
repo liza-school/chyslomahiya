@@ -24,3 +24,21 @@
 .product-coin.selected { border-color: #edffef; background: #8fdda9; }
 .product-coin.selected::after { content: "✓"; color: #143625; font: bold 12px/1 var(--sans); }
 .product-readout { margin: 10px 0; font-weight: bold; text-align: center; }
+.product-field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.product-form .toolbar { margin-top: 8px; }
+.product-form .answer-input { max-width: 100%; }
+.product-form .answer-input::placeholder { color: #51483d; opacity: 1; }
+.pizza-disk {
+  --pizza-whole: #dba264;
+  --pizza-portion: #ffd378;
+  --pizza-selected: #97dfa4;
+  --pizza-cut: #39251d;
+  width: min(100%, 176px);
+  margin: 12px auto;
+  aspect-ratio: 1;
+  border: 5px solid #a26234;
+  border-radius: 50%;
+  background-color: var(--pizza-whole);
+}
+.mixed-note { display: flex; flex-wrap: wrap; gap: 4px 16px; color: #e8dabd; }
+.mixed-note span { white-space: nowrap; }

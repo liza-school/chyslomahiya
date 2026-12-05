@@ -34,8 +34,6 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
     const find = id => document.querySelector('[data-exercise="' + id + '"]');
     const [coins, coinsGoal, play, goal, transfer, postcard] =
       ['pie-play', 'coins-goal', 'strip-play', 'pie-goal', 'strip-transfer', 'postcard'].map(find);
-    const next = block => block.querySelector('[data-act="product-next"]').click();
-    const finish = block => [1, 2, 3].forEach(() => next(block));
     const count = (block, selector) => block.querySelectorAll(selector).length;
     const set = (name, value) => {
       const select = play.querySelector('[data-field="' + name + '"]');
@@ -46,44 +44,56 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
       block.querySelector('.answer-input').value = value;
       block.querySelector('[data-act="product-check"]').click();
     };
+    const finish = (block, ...values) => values.forEach(value => submit(block, value));
+    const stage = block => Number(block.querySelector('.product-grid').dataset.stage);
     const countCoins = [count(coins, '.product-pile'), count(coins, '.product-coin')];
-    next(coins);
+    submit(coins, '3');
     countCoins.push(count(coins, '.product-coin.portion'));
-    next(coins);
+    submit(coins, '3');
     countCoins.push(count(coins, '.product-pile'), count(coins, '.product-remainder .product-coin'));
-    next(coins);
+    submit(coins, '2');
     countCoins.push(count(coins, '.product-coin.selected'));
-    finish(coinsGoal);
-    submit(coinsGoal, '1/3');
+    submit(coins, '1/2');
+    finish(coinsGoal, '2', '2', '1', '1/3');
     set('base-num', '0');
-    finish(play);
+    finish(play, '0', '3', '2', '0');
     const zero = count(play, '.portion-strip');
     set('base-num', '4');
     set('base-den', '2');
-    finish(play);
+    finish(play, '2', '3', '2', '2/3');
     const whole = play.querySelector('.portion-strip').style.width;
-    finish(goal);
+    submit(goal, '3');
+    const wrongStages = [stage(goal)];
+    finish(goal, '2', '2');
+    wrongStages.push(stage(goal));
+    finish(goal, '4', '4');
+    wrongStages.push(stage(goal));
+    submit(goal, '3');
     const strip = [goal.querySelector('.portion-strip').style.width, count(goal, '.portion-strip .product-cell'), count(goal, '.portion-strip .selected')];
     submit(goal, '6/20');
     const unsimplified = goal.querySelector('.verdict').textContent.includes('скорот');
     const before = goal.querySelector('.done-mark').textContent;
     submit(goal, '3 / 10');
-    finish(transfer);
-    submit(transfer, '3/14');
+    finish(transfer, '3', '2', '1', '3/14');
     const area = [count(postcard, '.product-cell')];
-    next(postcard);
+    submit(postcard, '2');
     area.push(count(postcard, '.product-cell.portion'));
-    next(postcard);
+    submit(postcard, '4');
     area.push(count(postcard, '.product-cell'));
-    next(postcard);
+    submit(postcard, '3');
     area.push(count(postcard, '.product-cell'), count(postcard, '.product-cell.selected'));
     submit(postcard, '1/2');
-    return { countCoins, zero, whole, strip, area, before, unsimplified,
+    const pizza = find('pizza-new-guests');
+    const hasDisk = count(pizza, '.pizza-disk') === 1;
+    finish(pizza, '1', '2', '1', '1/6');
+    const pizzaSolved = pizza.querySelector('.verdict').textContent.includes('1/3 : 2 = 1/3 · 1/2 = 1/6');
+    return { countCoins, zero, whole, wrongStages, strip, area, before, unsimplified, hasDisk, pizzaSolved,
       done: [coins, coinsGoal, play, goal, transfer, postcard].map(block => block.querySelector('.done-mark').textContent) };
   })()`);
-  expect("l11: ґалеони, смужка й листівка показують поділ по черзі та перевіряють скорочений дріб",
+  expect("l11: кожен крок сітки, смужки, ґалеонів і піци вимагає правильної кількості",
     JSON.stringify(grids) === JSON.stringify({ countCoins: [4, 12, 9, 3, 3, 6], zero: 0, whole: "100%",
-      strip: ["40%", 4, 3], area: [3, 2, 9, 12, 6], before: "", unsimplified: true,
+      wrongStages: [0, 1, 2], strip: ["40%", 4, 3], area: [3, 2, 9, 12, 6], before: "", unsimplified: true,
+      hasDisk: true, pizzaSolved: true,
       done: ["", "✓", "", "✓", "✓", "✓"] }), JSON.stringify(grids));
 
   const homework = await evaluate(`(() => {
@@ -91,62 +101,82 @@ module.exports = async function checkProductGrid({ evaluate, expect, go, call })
     task.querySelector('.answer-input').value = '11/2';
     task.querySelector('.answer-box .btn').click();
     const collision = task.querySelector('.verdict').classList.contains('ok');
-    const answer = (num, value) => {
+    const answer = (num, value, steps) => {
       const problem = document.querySelector('[data-problem="' + num + '"]');
+      if (steps) {
+        const sim = problem.querySelector('.product-grid');
+        if (sim.dataset.stage !== '0') sim.querySelector('.ghost-btn').click();
+        for (const entry of [...steps, value]) {
+          sim.querySelector('.answer-input').value = entry;
+          sim.querySelector('[data-act="product-check"]').click();
+        }
+        return sim.querySelector('.verdict').classList.contains('ok') && !problem.querySelector('.answer-box');
+      }
       problem.querySelector('.answer-input').value = value;
       problem.querySelector('.answer-box .btn').click();
       return problem.querySelector('.verdict').classList.contains('ok');
     };
     const answers = ${JSON.stringify(problems.map(b => [b.num, b.answer]))};
-    const failures = answers.flatMap(([num, values]) => values.filter(value => !answer(num, value)).map(value => num + '=' + value));
+    const strips = { '1(2)': ['7', '5', '3'], '3(1)': ['2', '7', '5'], '4(1)': ['3', '7', '3'] };
+    const failures = answers.flatMap(([num, values]) => values.filter(value => !answer(num, value, strips[num])).map(value => num + '=' + value));
     return { collision, failures, done: document.querySelectorAll('.hw-item.hw-done').length,
       summary: document.querySelector('.homework-overview').textContent, mixed: answer('8(6)', ' 1  1 / 2 '),
-      minus: answer('12(5)', '8x − a − 2*y') };
+      minus: answer('12(5)', '8x − a − 2*y'),
+      mixedNote: document.querySelector('[data-problem="2(7)"] .mixed-note').textContent.includes('2 2/3 = 2 + 2/3') };
   })()`);
-  expect("l11: усі форми відповідей, мішаний запис, знаки й ДЗ 6/6",
+  expect("l11: усі відповіді, три смужки в задачах, мішані числа й ДЗ 6/6",
     !homework.collision && !homework.failures.length && homework.done === 6 &&
-    homework.summary.includes("6 з 6") && homework.mixed && homework.minus, JSON.stringify(homework));
+    homework.summary.includes("6 з 6") && homework.mixed && homework.minus && homework.mixedNote, JSON.stringify(homework));
 
   const quests = await evaluate(`(() => {
     const solve = (block, index, answers) => {
       block.querySelector('[data-case="' + index + '"]').click();
       for (const answer of answers) {
-        if (typeof answer === 'number') {
-          block.querySelector('[data-choice="' + answer + '"]').click();
-        } else {
-          block.querySelector('.answer-input').value = answer;
-          block.querySelector('[data-act="check"]').click();
-        }
+        block.querySelector('.answer-input').value = answer;
+        block.querySelector('[data-act="check"]').click();
         block.querySelector('[data-act="next"]').click();
       }
       return block.querySelector('.done-mark').textContent;
     };
     return [
-      ['cancel-before-product', [0, '5/6'], [1, '4/15']],
-      ['powers-retro', [2, '1/2'], ['-1/6', '1/12']],
-      ['distribute-choose', [1, '7'], [2, '49/40']],
-      ['telescope-product', [1, '5/8'], [2, '4/5']],
+      ['pizza-five', ['1/15', '3', '12'], ['2/15', '2/5', '1/15', '4']],
+      ['mixed-number-speed', ['3', '6', '8/3', '1'], ['4', '13/4', '1']],
+      ['cancel-before-product', ['14', '5/6'], ['9', '4/15']],
+      ['powers-retro', ['12', '1/2'], ['-1/6', '1/12']],
+      ['distribute-choose', ['15', '8', '7'], ['7', '49/40']],
+      ['telescope-product', ['15/16', '5/4', '5/8'], ['6/5', '4/5']],
     ].map(([id, first, second]) => {
       const block = document.querySelector('[data-exercise="' + id + '"]');
       return [solve(block, 0, first), solve(block, 1, second)];
     });
   })()`);
-  expect("l11: чотири покрокові тренажери зараховують вправу після обох задач",
-    quests.length === 4 && quests.every(([first, second]) => first === "" && second === "✓"), JSON.stringify(quests));
+  expect("l11: шість покрокових тренажерів зараховують вправу після введення чисел в обох задачах",
+    quests.length === 6 && quests.every(([first, second]) => first === "" && second === "✓"), JSON.stringify(quests));
+  expect("l11: протилежні доданки й телескопічна сума перевіряються числом", await evaluate(`
+    [['opposites-zero', '0'], ['telescope-sum-retro', '3/10']].every(([id, answer]) => {
+      const block = document.querySelector('[data-bkey="l11:' + id + '"]');
+      block.querySelector('.answer-input').value = answer;
+      block.querySelector('.btn').click();
+      return block.querySelector('.done-mark').textContent === '✓';
+    })`));
   await call("Page.reload");
   await new Promise(resolve => setTimeout(resolve, 600));
   expect("l11: нові тренажери, ДЗ і старі зарахування збережені після перезавантаження", await evaluate(`
-    ['coins-goal', 'pie-goal', 'strip-transfer', 'postcard', 'cancel-before-product', 'powers-retro', 'distribute-choose', 'telescope-product'].every(id =>
+    ['coins-goal', 'pie-goal', 'strip-transfer', 'postcard', 'pizza-new-guests', 'pizza-five', 'mixed-number-speed',
+      'cancel-before-product', 'powers-retro', 'distribute-choose', 'telescope-product'].every(id =>
       document.querySelector('[data-exercise="' + id + '"] .done-mark').textContent === '✓') &&
     document.querySelector('[data-problem="4(4)"] .done-mark').textContent === '✓' &&
     document.querySelector('.homework-overview').textContent.includes('6 з 6')`));
 
   await call("Emulation.setDeviceMetricsOverride", { width: 380, height: 840, deviceScaleFactor: 1, mobile: true });
-  for (const [id, name] of [["pie-play", "coins"], ["pie-goal", "strip"]]) {
+  for (const [id, name, steps] of [["pie-play", "coins", [3, 3]], ["pie-goal", "strip", [2, 4]], ["pizza-new-guests", "pizza", [1, 2]], ["pizza-five", "pizza-five", []]]) {
     await evaluate(`(() => {
       const block = document.querySelector('[data-exercise="${id}"]');
-      const next = block.querySelector('[data-act="product-next"]');
-      next.click(); next.click(); next.click();
+      for (const value of ${JSON.stringify(steps)}) {
+        block.querySelector('.answer-input').value = value;
+        block.querySelector('[data-act="product-check"]').click();
+      }
+      if (block.querySelector('[data-case="1"]')) block.querySelector('[data-case="1"]').click();
       block.scrollIntoView({ block: 'center' });
     })()`);
     await new Promise(resolve => setTimeout(resolve, 150));
