@@ -1,6 +1,10 @@
 /* Дроби: клітинки пирога й прямокутник Евкліда. Панель .sim і вердикт беруться з scales.css та gauss.css. */
 
 .frac-now { font: 700 40px var(--serif); color: var(--gold-hi); text-align: center; margin: 4px 0; }
+.l12-equation { max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: 7px 0; padding: 3px 0; }
+.l12-equation math { font-size: 1.12em; math-style: normal; }
+.l12-continued mfrac > mrow { math-depth: 0; }
+.l12-crossed { text-decoration: line-through; text-decoration-color: currentColor; }
 
 .frac-grid {
   display: grid;

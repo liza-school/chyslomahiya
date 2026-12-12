@@ -90,7 +90,7 @@ const PRODUCTGRID = (function () {
     }
   }
 
-  function fractionControls(label, key, pair, onChange) {
+  function fractionControls(label, key, pair, onChange, { minimum = 0, stacked = false } = {}) {
     const numerator = el("select", { "data-field": key + "-num", "aria-label": label + ", чисельник" });
     const denominator = el("select", { "data-field": key + "-den", "aria-label": label + ", знаменник" });
     for (let value = 1; value <= 8; value++) denominator.append(el("option", { value, text: value }));
@@ -98,7 +98,7 @@ const PRODUCTGRID = (function () {
 
     function fillNumerators(value) {
       numerator.replaceChildren();
-      for (let index = 0; index <= Number(denominator.value); index++) {
+      for (let index = minimum; index <= Number(denominator.value); index++) {
         numerator.append(el("option", { value: index, text: index }));
       }
       numerator.value = Math.min(value, Number(denominator.value));
@@ -116,7 +116,9 @@ const PRODUCTGRID = (function () {
       fillNumerators(Number(numerator.value));
       update();
     });
-    return el("fieldset", {}, el("legend", { text: label }), numerator, el("span", { text: " / ", "aria-hidden": "true" }), denominator);
+    const fields = stacked ? el("div", { class: "division-fraction-control" }, numerator, denominator)
+      : [numerator, el("span", { text: " / ", "aria-hidden": "true" }), denominator];
+    return el("fieldset", {}, el("legend", { text: label }), fields);
   }
 
   function create(cfg, onDone) {
@@ -251,5 +253,139 @@ const PRODUCTGRID = (function () {
     return root;
   }
 
-  return { create, pizzaDisk };
+  function matchesQuotient(value, numerator, denominator) {
+    const fraction = /^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/.exec(value);
+    const decimal = /^(\d+)(?:[.,](\d+))?$/.exec(value);
+    let n, d;
+    if (fraction) {
+      d = BigInt(fraction[3]);
+      n = BigInt(fraction[1] || "0") * d + BigInt(fraction[2]);
+    } else if (decimal) {
+      const digits = decimal[2] || "";
+      d = 10n ** BigInt(digits.length);
+      n = BigInt(decimal[1] + digits);
+    } else {
+      return false;
+    }
+    return d > 0n && n * BigInt(denominator) === d * BigInt(numerator);
+  }
+
+  function divisionStrip(cfg, onDone) {
+    const available = [...cfg.available], measure = [...cfg.measure];
+    const play = cfg.goal === "play";
+    let stage = 0, marked = false;
+    const root = el("div", { class: "sim division-strip" });
+    const equation = el("p", { class: "product-readout" });
+    const board = el("div", { class: "product-board" });
+    const prompt = el("span", { class: "product-question" });
+    const answer = el("input", { class: "answer-input", type: "text", autocomplete: "off", maxlength: 32 });
+    const verify = el("button", { type: "submit", class: "btn", text: "Перевірити ✓", "data-act": "division-check" });
+    const again = el("button", { type: "button", class: "ghost-btn", text: "Спочатку ↺", onclick: () => {
+      reset();
+      answer.focus();
+    } });
+    const verdict = el("div", { class: "verdict", "aria-live": "polite" });
+    const form = el("form", { class: "product-form", onsubmit: submit },
+      el("label", { class: "product-field" }, prompt, answer),
+      el("div", { class: "toolbar" }, verify, again), verdict
+    );
+
+    const prompts = [
+      "Знайди найменший спільний знаменник. Скільки дрібних поділок має все ціле?",
+      "Скільки цих поділок є у діленому?",
+      "Скільки таких самих поділок є в одній порції?",
+      "Скільки порцій поміститься? Впиши ціле число, дріб або мішане число.",
+    ];
+    const hints = [
+      "Знайди найменше спільне кратне двох знаменників.",
+      "Полічи або обчисли виділені поділки у верхній смужці.",
+      "Полічи або обчисли виділені поділки в нижній смужці.",
+      "Поділи кількість верхніх виділених поділок на кількість нижніх.",
+    ];
+
+    function counts() {
+      const units = available[1] * measure[1] / FRAC.gcd(available[1], measure[1]);
+      return [units, available[0] * units / available[1], measure[0] * units / measure[1]];
+    }
+
+    const bar = (n, d) => "<mfrac><mn>" + n + "</mn><mn>" + d + "</mn></mfrac>";
+
+    function draw() {
+      const [units, stock, portion] = counts();
+      root.dataset.stage = stage;
+      equation.innerHTML = "<math>" + bar(...available) + "<mo>:</mo>" + bar(...measure) + "</math>";
+      board.replaceChildren();
+      [stock, portion].forEach((filled, index) => {
+        const segments = cells(units, filled, 0);
+        if (index === 0 && stage >= 3) {
+          const full = stock - stock % portion;
+          for (let i = 0; i < stock; i++) {
+            segments[i].classList.add(i >= full ? "division-remainder" : "division-group-" + (Math.floor(i / portion) % 2));
+            if (i % portion === 0) segments[i].classList.add("division-group-start");
+          }
+        }
+        const strip = el("div", { class: "product-strip", role: "img",
+          "aria-label": (index === 0 ? "Ділене: " : "Одна порція: ") + filled + " поділок із " + units }, segments);
+        strip.style.setProperty("--product-columns", units);
+        board.append(el("p", { class: "division-label", text: index === 0 ? "Ділене" : "Одна порція" }), strip);
+      });
+      prompt.textContent = "Крок " + (Math.min(stage, 3) + 1) + " з 4. " + prompts[Math.min(stage, 3)];
+      answer.inputMode = stage < 3 ? "numeric" : "text";
+      again.hidden = stage === 0;
+    }
+
+    function reset() {
+      stage = 0;
+      answer.value = "";
+      answer.disabled = verify.disabled = false;
+      verdict.textContent = "";
+      verdict.className = "verdict";
+      draw();
+    }
+
+    function submit(event) {
+      event.preventDefault();
+      const value = answer.value.trim();
+      const values = counts();
+      if (stage >= 4) return;
+      const [, stock, portion] = values;
+      const correct = stage < 3 ? /^\d+$/.test(value) && Number(value) === values[stage]
+        : matchesQuotient(value, stock, portion);
+      if (!correct) {
+        verdict.className = "verdict no";
+        verdict.textContent = value ? hints[stage] : "Впиши відповідь.";
+        return;
+      }
+      stage++;
+      draw();
+      if (stage < 4) {
+        answer.value = "";
+        verdict.textContent = "";
+        verdict.className = "verdict";
+        answer.focus();
+        return;
+      }
+      const divisor = stock ? FRAC.gcd(stock, portion) : portion;
+      const result = stock % portion === 0 ? "<mn>" + stock / portion + "</mn>" : bar(stock / divisor, portion / divisor);
+      verdict.className = "verdict ok";
+      verdict.innerHTML = "Так. <math><mn>" + stock + "</mn><mo>:</mo><mn>" + portion +
+        "</mn><mo>=</mo>" + result + "</math> порції.";
+      answer.disabled = verify.disabled = true;
+      again.focus();
+      if (!play && !marked) { marked = true; onDone(); }
+    }
+
+    root.append(el("p", { text: cfg.intro }));
+    if (play) {
+      root.append(el("div", { class: "product-controls" },
+        fractionControls("Ділене", "available", available, reset, { stacked: true }),
+        fractionControls("Одна порція", "measure", measure, reset, { minimum: 1, stacked: true })
+      ));
+    }
+    root.append(equation, board, form);
+    draw();
+    return root;
+  }
+
+  return { create, pizzaDisk, divisionStrip };
 })();

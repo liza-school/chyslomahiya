@@ -120,6 +120,7 @@ const COURSE = (function () {
     digitpos: "N-те місце",
     commonden: "спільний знаменник",
     productgrid: "частина від частини",
+    divisionstrip: "ділення на смужці",
     fractionquest: "експедиція з дробами",
     homework: "домашнє",
   };
@@ -399,6 +400,7 @@ const COURSE = (function () {
     digitpos: (b, ctx) => gaussBlock(b, ctx, DIGITS.digitpos, "Цифра на N-му місці"),
     commonden: (b, ctx) => gaussBlock(b, ctx, COMMONDEN.strips, "Спільна мірка"),
     productgrid: (b, ctx) => gaussBlock(b, ctx, PRODUCTGRID.create, "Частина від частини"),
+    divisionstrip: (b, ctx) => gaussBlock(b, ctx, PRODUCTGRID.divisionStrip, "Ділення на смужці"),
     fractionquest: (b, ctx) => gaussBlock(b, ctx, FRACTIONQUEST.train, "Експедиція з дробами"),
 
     /* Скриньки факторіала: картинка з кнопками, нічого не зараховує. */
@@ -647,7 +649,7 @@ const COURSE = (function () {
 
   /* ---------- прогрес ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "productgrid", "fractionquest"]);
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "productgrid", "divisionstrip", "fractionquest"]);
 
   function blockKey(lesson, block, index) {
     return lesson.id + ":" + (block.id || block.type + index);
@@ -661,7 +663,7 @@ const COURSE = (function () {
       const block = lesson.blocks[index];
       if (!CHECKABLE.has(block.type)) continue;
       // Ці пісочниці не викликають onDone й не повинні блокувати повний прогрес.
-      if (block.goal === "play" && (block.type === "commonden" || block.type === "productgrid")) continue;
+      if (block.goal === "play" && (block.type === "commonden" || block.type === "productgrid" || block.type === "divisionstrip")) continue;
       total += 1;
       if (isDone(blockKey(lesson, block, index))) done += 1;
     }

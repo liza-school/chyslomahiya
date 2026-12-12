@@ -44,12 +44,13 @@ const FRACTIONQUEST = (function () {
       let passed = false;
 
       const hint = el("details", { class: "fq-hint" }, el("summary", { text: "Підказка від " + fromHero[hero] }), el("p", { html: step.hint }));
-      const explanation = el("details", { class: "fq-explanation" }, el("summary", { text: "Розібрати цей крок" }), el("p", { html: step.explain }));
+      const explanation = el("details", { class: "fq-explanation" }, el("summary", { text: "Розібрати цей крок" }), el("p", { html: step.explainHtml || step.explain }));
 
       function judge(ok, message) {
         if (passed) return;
         feedback.className = "sim-verdict " + (ok ? "ok" : "no");
-        feedback.textContent = ok ? "Так. " + step.explain : message;
+        if (ok && step.explainHtml) feedback.replaceChildren("Так. ", el("span", { html: step.explainHtml }));
+        else feedback.textContent = ok ? "Так. " + step.explain : message;
         if (ok) {
           passed = true;
           controls.querySelectorAll("button,input").forEach(node => { node.disabled = true; });
@@ -90,9 +91,12 @@ const FRACTIONQUEST = (function () {
         })));
       } else {
         const field = el("input", { class: "answer-input", type: "text", "aria-label": "Відповідь на поточний крок", placeholder: "Наприклад, 3/8 або 2 1/5", autocomplete: "off" });
+        const normalize = value => step.answerFormat === "number"
+          ? value.trim().replace(/\s*\/\s*/g, "/").replace(/\s+/g, " ").replace(/,/g, ".")
+          : value.trim().replace(/\s+/g, "").replace(/,/g, ".");
         const check = el("button", { class: "btn", "data-act": "check", text: "Перевірити ✓", onclick: () => {
-          const value = field.value.trim().replace(/\s+/g, "").replace(/,/g, ".");
-          judge(step.accept.some(answer => answer.replace(/\s+/g, "").replace(/,/g, ".") === value), value ? step.wrong : "Спершу впиши відповідь.");
+          const value = normalize(field.value);
+          judge(step.accept.some(answer => normalize(answer) === value), value ? step.wrong : "Спершу впиши відповідь.");
         } });
         field.addEventListener("keydown", event => { if (event.key === "Enter") check.click(); });
         controls.append(field, check);
