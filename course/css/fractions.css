@@ -5,6 +5,9 @@
 .l12-equation math { font-size: 1.12em; math-style: normal; }
 .l12-continued mfrac > mrow { math-depth: 0; }
 .l12-crossed { text-decoration: line-through; text-decoration-color: currentColor; }
+.l12-pizza-pieces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: min(100%, 340px); margin: 0 auto; }
+.l12-pizza-pieces span { display: grid; place-items: center; min-height: 64px; border: 2px solid #a26234; border-radius: 12px; background: #ffd378; color: #39251d; font: 700 25px var(--serif); }
+.l12-pizza-pieces .eaten { border-style: dashed; border-color: var(--gold-dim); background: rgba(217, 164, 65, .1); color: var(--ink-soft); font: 600 13px var(--sans); }
 
 .frac-grid {
   display: grid;

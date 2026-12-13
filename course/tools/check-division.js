@@ -3,6 +3,20 @@ module.exports = async function checkDivision({ evaluate, expect, go, call, slee
   const key = "chyslomahiya.v1";
   const saved = await evaluate("localStorage.getItem(" + JSON.stringify(key) + ")");
   await go("#/l/l12");
+  const intro = await evaluate(`(() => {
+    const story = document.querySelector('.block.story');
+    const quiz = document.querySelector('.block.quiz');
+    const play = document.querySelector('[data-exercise="strip-play"]');
+    return {
+      pieces: story.querySelectorAll('.l12-pizza-pieces span').length,
+      remaining: story.querySelectorAll('.l12-pizza-pieces span:not(.eaten)').length,
+      equation: [...story.querySelectorAll('math')].some(math => math.textContent.replace(/\s/g, '') === '34:14=3'),
+      quiz: quiz.textContent.includes('цілої') && quiz.querySelectorAll('.option').length === 3,
+      strip: play.querySelector('.product-readout math')?.textContent.replace(/\s/g, '') === '34:14',
+    };
+  })()`);
+  expect("l12: вступ показує три чверті як три порції та продовжується тією самою смужкою",
+    intro.pieces === 4 && intro.remaining === 3 && intro.equation && intro.quiz && intro.strip, JSON.stringify(intro));
   const typography = await evaluate("(() => {" +
     "const problems = [...document.querySelectorAll('.block.problem')];" +
     "const nested = document.querySelector('[data-problem=\"9(2)\"] mfrac');" +
@@ -35,7 +49,7 @@ module.exports = async function checkDivision({ evaluate, expect, go, call, slee
     "const marked = store()['l12:strip-remainder'] && remainder.querySelector('input').disabled;" +
     "const dial = play.querySelector('[data-field=\"available-num\"]');" +
     "dial.value = '0'; dial.dispatchEvent(new Event('change', {bubbles:true}));" +
-    "['4', '0', '2', '0'].forEach(value => enter(play, value));" +
+    "['4', '0', '1', '0'].forEach(value => enter(play, value));" +
     "const practice = play.dataset.stage === '4' && !store()['l12:strip-play'];" +
     "const whole = document.querySelector('[data-exercise=\"strip-whole\"] .sim');" +
     "['8', '6', '1', '6'].forEach(value => enter(whole, value));" +
