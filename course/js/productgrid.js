@@ -274,7 +274,7 @@ const PRODUCTGRID = (function () {
     const available = [...cfg.available], measure = [...cfg.measure];
     const play = cfg.goal === "play";
     let stage = 0, marked = false;
-    const root = el("div", { class: "sim division-strip" });
+    const root = el("div", { class: "sim division-strip" + (play ? " division-play" : "") });
     const equation = el("p", { class: "product-readout" });
     const board = el("div", { class: "product-board" });
     const prompt = el("span", { class: "product-question" });
@@ -317,20 +317,24 @@ const PRODUCTGRID = (function () {
       board.replaceChildren();
       [stock, portion].forEach((filled, index) => {
         const segments = cells(units, filled, 0);
-        if (index === 0 && stage >= 3) {
+        if (index === 0 && (play || stage >= 3)) {
           const full = stock - stock % portion;
           for (let i = 0; i < stock; i++) {
             segments[i].classList.add(i >= full ? "division-remainder" : "division-group-" + (Math.floor(i / portion) % 2));
-            if (i % portion === 0) segments[i].classList.add("division-group-start");
+            if (i % portion === 0) {
+              segments[i].classList.add("division-group-start");
+              if (play && i < full && units <= 12) segments[i].textContent = String(Math.floor(i / portion) + 1);
+            }
           }
         }
+        const label = index === 0 ? (play ? "Залишилося" : "Ділене") : "Одна порція";
         const strip = el("div", { class: "product-strip", role: "img",
-          "aria-label": (index === 0 ? "Ділене: " : "Одна порція: ") + filled + " поділок із " + units }, segments);
+          "aria-label": label + ": " + filled + " поділок із " + units }, segments);
         strip.style.setProperty("--product-columns", units);
-        board.append(el("p", { class: "division-label", text: index === 0 ? "Ділене" : "Одна порція" }), strip);
+        board.append(el("p", { class: "division-label", text: label }), strip);
       });
-      prompt.textContent = "Крок " + (Math.min(stage, 3) + 1) + " з 4. " + prompts[Math.min(stage, 3)];
-      answer.inputMode = stage < 3 ? "numeric" : "text";
+      prompt.textContent = play ? "Скільки порцій?" : "Крок " + (Math.min(stage, 3) + 1) + " з 4. " + prompts[Math.min(stage, 3)];
+      answer.inputMode = play || stage >= 3 ? "text" : "numeric";
       again.hidden = stage === 0;
     }
 
@@ -349,14 +353,17 @@ const PRODUCTGRID = (function () {
       const values = counts();
       if (stage >= 4) return;
       const [, stock, portion] = values;
-      const correct = stage < 3 ? /^\d+$/.test(value) && Number(value) === values[stage]
+      const correct = !play && stage < 3 ? /^\d+$/.test(value) && Number(value) === values[stage]
         : matchesQuotient(value, stock, portion);
       if (!correct) {
         verdict.className = "verdict no";
-        verdict.textContent = value ? hints[stage] : "Впиши відповідь.";
+        verdict.textContent = !value ? "Впиши відповідь." : play
+          ? stock % portion ? "Полічи кольорові порції. Жовтий залишок порівняй із нижньою смужкою."
+            : values[0] <= 12 ? "Полічи пронумеровані порції нагорі." : "Полічи кольорові порції нагорі."
+          : hints[stage];
         return;
       }
-      stage++;
+      stage = play ? 4 : stage + 1;
       draw();
       if (stage < 4) {
         answer.value = "";
@@ -378,7 +385,7 @@ const PRODUCTGRID = (function () {
     root.append(el("p", { text: cfg.intro }));
     if (play) {
       root.append(el("div", { class: "product-controls" },
-        fractionControls("Ділене", "available", available, reset, { stacked: true }),
+        fractionControls("Залишилося", "available", available, reset, { stacked: true }),
         fractionControls("Одна порція", "measure", measure, reset, { minimum: 1, stacked: true })
       ));
     }

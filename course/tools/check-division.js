@@ -47,15 +47,29 @@ module.exports = async function checkDivision({ evaluate, expect, go, call, slee
     "enter(remainder, '13/3'); const badMixed = remainder.dataset.stage === '3';" +
     "enter(remainder, '1 2/3');" +
     "const marked = store()['l12:strip-remainder'] && remainder.querySelector('input').disabled;" +
+    "const playStart = play.querySelector('.product-question').textContent === 'Скільки порцій?' &&" +
+    " play.querySelectorAll('.division-group-start').length === 3 &&" +
+    " [...play.querySelectorAll('.division-group-start')].map(cell => cell.textContent).join() === '1,2,3';" +
+    "enter(play, '2'); const playWrong = play.dataset.stage === '0' && !!play.querySelector('.verdict.no');" +
+    "enter(play, '3'); const playWhole = play.dataset.stage === '4' && !store()['l12:strip-play'];" +
+    "const portionDen = play.querySelector('[data-field=\"measure-den\"]');" +
+    "portionDen.value = '2'; portionDen.dispatchEvent(new Event('change', {bubbles:true}));" +
+    "const playReset = play.dataset.stage === '0' && !play.querySelector('input').disabled;" +
+    "const playRemainder = play.querySelectorAll('.division-group-0').length === 2 &&" +
+    " play.querySelectorAll('.division-remainder').length === 1;" +
+    "enter(play, '1 1/2'); const playMixed = play.dataset.stage === '4';" +
     "const dial = play.querySelector('[data-field=\"available-num\"]');" +
     "dial.value = '0'; dial.dispatchEvent(new Event('change', {bubbles:true}));" +
-    "['4', '0', '1', '0'].forEach(value => enter(play, value));" +
+    "enter(play, '0');" +
     "const practice = play.dataset.stage === '4' && !store()['l12:strip-play'];" +
     "const whole = document.querySelector('[data-exercise=\"strip-whole\"] .sim');" +
     "['8', '6', '1', '6'].forEach(value => enter(whole, value));" +
-    "return { wrong, groups, badMixed, marked, practice, whole: Boolean(store()['l12:strip-whole']) }; })()");
+    "return { wrong, groups, badMixed, marked, playStart, playWrong, playWhole, playReset, playRemainder," +
+    " playMixed, practice, whole: Boolean(store()['l12:strip-whole']) }; })()");
   expect("l12: смужки приймають цілу, дробову й нульову частку, зараховують тільки вправи",
-    strip.wrong && strip.badMixed && strip.marked && strip.practice && strip.whole && strip.groups.join() === "3,2", JSON.stringify(strip));
+    strip.wrong && strip.badMixed && strip.marked && strip.playStart && strip.playWrong && strip.playWhole &&
+    strip.playReset && strip.playRemainder && strip.playMixed && strip.practice && strip.whole &&
+    strip.groups.join() === "3,2", JSON.stringify(strip));
 
   const steps = await evaluate("(() => {" +
     "const bar = document.querySelector('[data-exercise=\"one-bar\"] .sim');" +

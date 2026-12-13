@@ -51,3 +51,4 @@
 .division-strip .division-group-1 { background: #85cde7; }
 .division-strip .division-remainder { background: #ffd378; }
 .division-strip .division-group-start { border-left: 2px solid #252131; }
+.division-play .division-group-start { display: grid; place-items: center; color: #143625; font: 700 15px var(--sans); }
