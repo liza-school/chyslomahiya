@@ -1,0 +1,42 @@
+/* Тренажер порядку дій. Операції — кнопки; після кліку несуть номер кроку. */
+.ops-trainer { margin: 6px 0; }
+.ops-intro { margin: 0 0 6px; }
+.ops-counter { font-size: 14px; color: var(--gold); margin: 4px 0; }
+.ops-note { font-size: 14px; opacity: .85; margin: 2px 0 6px; }
+
+.ops-round { margin: 6px 0; }
+.ops-expr {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 5px 7px; padding: 10px 6px; font: 700 22px var(--serif); color: #fff;
+  background: rgba(143, 179, 255, .06); border-radius: 10px; overflow-x: auto;
+}
+.ops-txt { padding: 0 1px; }
+
+.ops-frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.ops-fnum { padding: 0 4px; }
+.ops-fden { padding: 0 4px; border-top: 2px solid currentColor; }
+
+.ops-op {
+  font: inherit; min-width: 36px; min-height: 36px; padding: 2px 9px; cursor: pointer;
+  border-radius: 9px; border: 2px solid var(--gold-dim); background: rgba(143, 179, 255, .14); color: #fff;
+  transition: background .2s, border-color .2s;
+}
+.ops-op:hover:not(.done) { border-color: var(--gold-hi); background: rgba(143, 179, 255, .26); }
+.ops-op.done { background: var(--gold); color: #1a1430; border-color: var(--gold-hi); cursor: default; font-weight: 800; }
+.ops-sup { align-self: flex-start; font-size: .8em; min-width: 30px; min-height: 30px; }
+
+.ops-bar { display: inline-flex; flex-direction: column; align-items: stretch; margin: 0 2px; }
+.ops-brow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; padding: 2px 8px; }
+.ops-bline {
+  margin: 2px 0; min-height: 18px; padding: 0; cursor: pointer; background: transparent;
+  border: none; border-top: 3px solid var(--gold-hi); border-radius: 2px; position: relative;
+}
+.ops-bline[disabled] { cursor: default; }
+.ops-bline:hover:not([disabled]):not(.done) { border-top-color: #fff; }
+.ops-bline.done { border-top-color: var(--gold); }
+.ops-badge {
+  position: absolute; right: -4px; top: -11px; min-width: 20px; height: 20px; line-height: 20px;
+  padding: 0 4px; border-radius: 10px; background: var(--gold); color: #1a1430; font: 800 13px var(--sans); text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) { .ops-op { transition: none; } }

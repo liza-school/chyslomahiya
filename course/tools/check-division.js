@@ -16,8 +16,8 @@ module.exports = async function checkDivision({ evaluate, expect, go, call, slee
     "  crossed: cancelled.every(n => getComputedStyle(n).textDecorationLine === 'line-through')," +
     "  above: cancelled.filter(n => n.parentElement.tagName === 'mover').length," +
     "  below: cancelled.filter(n => n.parentElement.tagName === 'munder').length }; })()");
-  expect("l12: 53 вправи §13, шість задач повторення й унікальна нумерація",
-    typography.problems === 59 && typography.unique === 59 && typography.review === 6, JSON.stringify(typography));
+  expect("l12: 44 вправи §13, чотири задачі повторення й унікальна нумерація",
+    typography.problems === 48 && typography.unique === 48 && typography.review === 4, JSON.stringify(typography));
   expect("l12: одна риска, чотири рівні вкладення й перекреслені множники з підписами",
     typography.stacked && typography.nested === 4 && typography.nestedDigitHeight >= 10 && typography.crossed &&
     typography.above === 2 && typography.below === 2, JSON.stringify(typography));

@@ -122,6 +122,8 @@ const COURSE = (function () {
     productgrid: "частина від частини",
     divisionstrip: "ділення на смужці",
     fractionquest: "експедиція з дробами",
+    opsteps: "порядок дій",
+    factorout: "за дужки",
     homework: "домашнє",
   };
 
@@ -402,6 +404,8 @@ const COURSE = (function () {
     productgrid: (b, ctx) => gaussBlock(b, ctx, PRODUCTGRID.create, "Частина від частини"),
     divisionstrip: (b, ctx) => gaussBlock(b, ctx, PRODUCTGRID.divisionStrip, "Ділення на смужці"),
     fractionquest: (b, ctx) => gaussBlock(b, ctx, FRACTIONQUEST.train, "Експедиція з дробами"),
+    opsteps: (b, ctx) => gaussBlock(b, ctx, OPSTEPS.train, "Порядок дій"),
+    factorout: (b, ctx) => gaussBlock(b, ctx, FACTOROUT.train, "Винести за дужки"),
 
     /* Скриньки факторіала: картинка з кнопками, нічого не зараховує. */
     matryoshka: (b) =>
@@ -649,7 +653,7 @@ const COURSE = (function () {
 
   /* ---------- прогрес ---------- */
 
-  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "productgrid", "divisionstrip", "fractionquest"]);
+  const CHECKABLE = new Set(["quiz", "multi", "order", "input", "problem", "scales", "trainer", "jugs", "jugtrainer", "jugmap", "pairs", "stairs", "piles", "fraction", "euclid", "euclidtrain", "scaletrain", "divcheck", "starfill", "digitcycle", "divsort", "floors", "pages", "arrange", "crossout", "digitpos", "commonden", "productgrid", "divisionstrip", "fractionquest", "opsteps", "factorout"]);
 
   function blockKey(lesson, block, index) {
     return lesson.id + ":" + (block.id || block.type + index);

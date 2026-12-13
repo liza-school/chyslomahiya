@@ -1,0 +1,24 @@
+/* Тренажер «винести за дужки». Множники — кнопки; позначені спільні підсвічуються й виносяться. */
+.fo-trainer { margin: 6px 0; }
+.fo-expr { gap: 4px 8px; }
+.fo-term { display: inline-flex; align-items: center; gap: 4px 6px; }
+.fo-sign { padding: 0 3px; }
+
+.fo-chip {
+  font: inherit; min-height: 36px; padding: 3px 8px; cursor: pointer;
+  border-radius: 9px; border: 2px solid var(--gold-dim); background: rgba(143, 179, 255, .14); color: #fff;
+  transition: background .2s, border-color .2s;
+}
+.fo-chip:hover:not(.fo-common) { border-color: var(--gold-hi); background: rgba(143, 179, 255, .26); }
+.fo-chip.fo-common { background: var(--gold); color: #1a1430; border-color: var(--gold-hi); cursor: default; }
+
+.fo-result {
+  margin: 10px 0 2px; padding: 10px 8px; border-radius: 10px;
+  background: rgba(217, 164, 65, .1); border: 1px solid var(--gold-dim);
+}
+.fo-factored {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 4px 7px; font: 700 22px var(--serif); color: #fff;
+}
+.fo-static { display: inline-flex; align-items: center; }
+.fo-after { margin: 8px 0 0; font-size: 14px; opacity: .9; text-align: center; }

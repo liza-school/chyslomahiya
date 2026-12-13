@@ -904,6 +904,8 @@ const ALL_LESSONS = [...LESSONS, "l10"];
   await require("./check-fractionquest.js")({ evaluate, expect, go, call });
   await require("./check-productgrid.js")({ evaluate, expect, go, call });
   await require("./check-division.js")({ evaluate, expect, go, call, sleep });
+  await require("./check-opsteps.js")({ evaluate, expect, go });
+  await require("./check-factorout.js")({ evaluate, expect, go });
   await require("./check-parts.js")({ evaluate, expect, go, call });
 
   /* ---------- телефон і планшет ---------- */
