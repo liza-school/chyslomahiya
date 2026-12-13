@@ -767,13 +767,13 @@ const COURSE = (function () {
         el(
           "a",
           { class: "card", href: "#/l/" + lesson.id },
-          el("div", { class: "num", text: "Заняття " + lesson.num }),
+          el("div", { class: "num", text: lesson.label || "Заняття " + lesson.num }),
           el("div", { class: "title", text: lesson.title }),
           el("div", { class: "sub", text: lesson.subtitle || "" }),
           parts.total ? el("div", { class: "stat part-card-stat", text: "Частин пройдено: " + parts.done + " з " + parts.total }) : null,
           el("div", { class: "stat", text: "Завдань: " + stats.done + " / " + stats.total }),
           bar(stats.pct),
-          homeworkProgress(lesson)
+          lesson.collection ? null : homeworkProgress(lesson)
         )
       );
     });
@@ -925,7 +925,7 @@ const COURSE = (function () {
 
   function renderLesson(app, lesson) {
     app.append(
-      el("div", { class: "kicker", text: "заняття " + lesson.num + (lesson.date ? " · " + lesson.date : "") }),
+      el("div", { class: "kicker", text: lesson.label || "заняття " + lesson.num + (lesson.date ? " · " + lesson.date : "") }),
       el("h1", { text: lesson.title }),
       lesson.subtitle ? el("p", { class: "lead", text: lesson.subtitle }) : null
     );
@@ -950,7 +950,7 @@ const COURSE = (function () {
     drawScore();
     progressWatchers.push(drawScore);
     app.append(progressLine);
-    app.append(el("div", { class: "homework-overview" }, homeworkProgress(lesson)));
+    if (!lesson.collection) app.append(el("div", { class: "homework-overview" }, homeworkProgress(lesson)));
 
     if (lesson.parts && lesson.parts.length) renderParts(app, lesson);
     else {
@@ -998,8 +998,14 @@ const COURSE = (function () {
 
   return {
     el: el,
+    getLesson(id) {
+      return lessons.find((lesson) => lesson.id === id);
+    },
     addLesson(lesson) {
-      lessons.push(lesson);
+      // Підсумкові добірки стоять після нумерованих занять, зокрема майбутніх.
+      const firstCollection = lessons.findIndex((item) => item.collection);
+      if (lesson.collection || firstCollection < 0) lessons.push(lesson);
+      else lessons.splice(firstCollection, 0, lesson);
       // Після об'єднання повторів зараховуємо будь-яку з попередніх спроб.
       let migrated = false;
       lesson.blocks.forEach((block, index) => {

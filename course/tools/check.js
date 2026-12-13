@@ -88,7 +88,7 @@ function connect(url) {
 const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09", "l11", "l12"];
 // Повний список для головної. l10 — короткий бонус-урок (телескоп № 12(1)),
 // свідомо без повної структури (spell/trap/life/game), тож не в LESSONS.
-const ALL_LESSONS = [...LESSONS, "l10"];
+const ALL_LESSONS = [...LESSONS, "l10", "olymp1"];
 
 (async () => {
   const cdp = connect(await browserWs());
@@ -123,6 +123,28 @@ const ALL_LESSONS = [...LESSONS, "l10"];
     const blocks = await go("#/l/" + id);
     expect("сторінка " + id + " намалювалась", blocks > 15, "блоків: " + blocks);
   }
+
+  const olympBlocks = await go("#/l/olymp1");
+  expect("олімпіадний урок намалювався", olympBlocks > 40, "блоків: " + olympBlocks);
+  const olympParts = await evaluate("document.querySelectorAll('.lesson-part').length");
+  expect("олімпіадний урок має сім частин", olympParts === 7, "частин: " + olympParts);
+  const olympSources = await evaluate(
+    "[...document.querySelectorAll('[data-bkey]')].map(n => n.dataset.bkey.match(/^olymp1:l(\\d{2})-/)?.[1]).filter(Boolean).filter((v,i,a) => a.indexOf(v) === i).length"
+  );
+  expect("олімпіадний урок охоплює заняття 1–12", olympSources === 12, "джерел: " + olympSources);
+  const olympOrder = await evaluate(
+    "(() => { const keys = [...document.querySelectorAll('[data-bkey]')].map(n => n.dataset.bkey);" +
+      " return keys.indexOf('olymp1:l11-telescope-product') < keys.indexOf('olymp1:l11-p14')" +
+      " && !keys.includes('olymp1:l12-p9-2'); })()"
+  );
+  expect("перед загадкою Ванільки є тренажер; неперевіреної №9(2) немає", olympOrder === true);
+  const olympProgress = JSON.parse(await evaluate(
+    "(() => { const key = 'l07:p22'; const saved = () => JSON.parse(localStorage.getItem('chyslomahiya.v1') || '{}').done || {};" +
+      " const before = Boolean(saved()[key]); const block = document.querySelector('[data-bkey=\"olymp1:l07-p22\"]');" +
+      " block.querySelector('.answer-input').value = '1'; block.querySelector('.answer-box .btn').click();" +
+      " return JSON.stringify({ repeat: Boolean(saved()['olymp1:l07-p22']), originalUnchanged: before === Boolean(saved()[key]) }); })()"
+  ));
+  expect("повторення зараховується окремо від вихідного уроку", olympProgress.repeat && olympProgress.originalUnchanged);
 
   /* ---------- будова заняття ---------- */
 
@@ -918,7 +940,7 @@ const ALL_LESSONS = [...LESSONS, "l10"];
     { name: "компʼютер", width: 1366, height: 900 },
   ];
 
-  for (const id of LESSONS) {
+  for (const id of ALL_LESSONS) {
     await go("#/l/" + id);
     for (const screen of SCREENS) {
       await call("Emulation.setDeviceMetricsOverride", {
