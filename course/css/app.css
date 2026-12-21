@@ -704,3 +704,10 @@ details[open] summary { margin-bottom: 8px; }
   main { padding: 20px 14px 70px; }
 }
 .resume-btn { margin: 0 8px 8px 0; }
+
+/* Наочна таблиця-рахунок: групи рядками, усі числа видно одразу. */
+.calc-table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+.calc-table th, .calc-table td { border: 1px solid var(--gold-dim); padding: 6px 9px; text-align: center; }
+.calc-table th { background: rgba(217, 164, 65, 0.16); font-weight: 700; }
+.calc-table td:first-child { text-align: left; white-space: nowrap; }
+.calc-table .calc-total td { background: rgba(217, 164, 65, 0.22); font-weight: 700; }
