@@ -184,6 +184,8 @@ h1 {
 .parts-today { margin: 6px 0; }
 .parts-help { color: #d8ccb6; font-size: 14px; margin: 8px 0 16px; }
 .parts-nav { display: grid; grid-template-columns: repeat(var(--part-count), minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+/* Довгі колекції (напр. 30-денний марафон): замість одного ряду — сітка, що переноситься. */
+.parts-nav-wrap { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .part-link {
   display: flex;
   flex-direction: column;

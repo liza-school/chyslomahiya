@@ -88,7 +88,7 @@ function connect(url) {
 const LESSONS = ["l01", "l02", "l03", "l04", "l05", "l06", "l07", "l08", "l09", "l11", "l12"];
 // Повний список для головної. l10 — короткий бонус-урок (телескоп № 12(1)),
 // свідомо без повної структури (spell/trap/life/game), тож не в LESSONS.
-const ALL_LESSONS = [...LESSONS, "l10", "l13", "olymp1"];
+const ALL_LESSONS = [...LESSONS, "l10", "l13", "olymp1", "control1", "review1"];
 
 (async () => {
   const cdp = connect(await browserWs());

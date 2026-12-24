@@ -812,7 +812,7 @@ const COURSE = (function () {
     const summary = el("div", { class: "parts-summary", "aria-live": "polite" });
     const todayLabel = el("p", { class: "parts-today" });
     const continueBtn = el("button", { class: "btn", type: "button", text: "До частини на сьогодні ↓" });
-    const nav = el("nav", { class: "parts-nav", "aria-label": "Частини заняття", style: "--part-count: " + lesson.parts.length });
+    const nav = el("nav", { class: "parts-nav" + (lesson.parts.length > 8 ? " parts-nav-wrap" : ""), "aria-label": "Частини заняття", style: "--part-count: " + lesson.parts.length });
     const views = [];
     const jump = (part) => document.getElementById("part-" + lesson.id + "-" + part.id).scrollIntoView({ block: "start", behavior: "smooth" });
     continueBtn.addEventListener("click", () => jump(todayPart(lesson)));
