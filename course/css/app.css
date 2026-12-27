@@ -713,3 +713,16 @@ details[open] summary { margin-bottom: 8px; }
 .calc-table th { background: rgba(217, 164, 65, 0.16); font-weight: 700; }
 .calc-table td:first-child { text-align: left; white-space: nowrap; }
 .calc-table .calc-total td { background: rgba(217, 164, 65, 0.22); font-weight: 700; }
+
+/* Вузькі телефони: таблиця-рахунок має влазити, а не розпирати блок.
+   Дрібніший шрифт і відступи, перша колонка може переноситись; якщо якась
+   таблиця все одно ширша — вона прокручується всередині, блок не обрізається. */
+@media (max-width: 480px) {
+  .calc-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: 13px; }
+  .calc-table th, .calc-table td { padding: 4px 5px; }
+  .calc-table td:first-child { white-space: normal; }
+}
+@media (max-width: 360px) {
+  .calc-table { font-size: 12px; }
+  .calc-table th, .calc-table td { padding: 3px 4px; }
+}

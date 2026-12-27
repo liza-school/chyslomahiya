@@ -127,11 +127,11 @@ const ALL_LESSONS = [...LESSONS, "l10", "l13", "olymp1", "control1", "review1"];
   const olympBlocks = await go("#/l/olymp1");
   expect("олімпіадний урок намалювався", olympBlocks > 40, "блоків: " + olympBlocks);
   const olympParts = await evaluate("document.querySelectorAll('.lesson-part').length");
-  expect("олімпіадний урок має сім частин", olympParts === 7, "частин: " + olympParts);
+  expect("олімпіадний урок має вісім частин", olympParts === 8, "частин: " + olympParts);
   const olympSources = await evaluate(
     "[...document.querySelectorAll('[data-bkey]')].map(n => n.dataset.bkey.match(/^olymp1:l(\\d{2})-/)?.[1]).filter(Boolean).filter((v,i,a) => a.indexOf(v) === i).length"
   );
-  expect("олімпіадний урок охоплює заняття 1–12", olympSources === 12, "джерел: " + olympSources);
+  expect("олімпіадний урок охоплює заняття 1–13", olympSources === 13, "джерел: " + olympSources);
   const olympOrder = await evaluate(
     "(() => { const keys = [...document.querySelectorAll('[data-bkey]')].map(n => n.dataset.bkey);" +
       " return keys.indexOf('olymp1:l11-telescope-product') < keys.indexOf('olymp1:l11-p14')" +
