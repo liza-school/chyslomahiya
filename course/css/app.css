@@ -707,6 +707,11 @@ details[open] summary { margin-bottom: 8px; }
 }
 .resume-btn { margin: 0 8px 8px 0; }
 
+/* Канікулярний шлях: кнопка-перехід у реальний урок. */
+.day-go { display: inline-block; margin: 6px 8px 2px 0; padding: 9px 15px; border: 1px solid var(--gold);
+  border-radius: 9px; color: var(--gold-hi); text-decoration: none; font-weight: 700; background: rgba(217, 164, 65, 0.08); }
+.day-go:hover { background: rgba(217, 164, 65, 0.18); }
+
 /* Наочна таблиця-рахунок: групи рядками, усі числа видно одразу. */
 .calc-table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
 .calc-table th, .calc-table td { border: 1px solid var(--gold-dim); padding: 6px 9px; text-align: center; }

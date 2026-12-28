@@ -771,8 +771,8 @@ const COURSE = (function () {
           el("div", { class: "title", text: lesson.title }),
           el("div", { class: "sub", text: lesson.subtitle || "" }),
           parts.total ? el("div", { class: "stat part-card-stat", text: "Частин пройдено: " + parts.done + " з " + parts.total }) : null,
-          el("div", { class: "stat", text: "Завдань: " + stats.done + " / " + stats.total }),
-          bar(stats.pct),
+          stats.total ? el("div", { class: "stat", text: "Завдань: " + stats.done + " / " + stats.total }) : null,
+          bar(stats.total ? stats.pct : (parts.total ? Math.round((parts.done / parts.total) * 100) : 0)),
           lesson.collection ? null : homeworkProgress(lesson)
         )
       );
@@ -945,7 +945,13 @@ const COURSE = (function () {
     const drawScore = () => {
       const now = lessonStats(lesson);
       progressLine.textContent = "";
-      progressLine.append(el("span", { class: "bar-label", text: "Завдань зроблено: " + now.done + " з " + now.total }), bar(now.pct));
+      if (now.total === 0 && lesson.parts && lesson.parts.length) {
+        const p = partsStats(lesson);
+        const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
+        progressLine.append(el("span", { class: "bar-label", text: "Частин пройдено: " + p.done + " з " + p.total }), bar(pct));
+      } else {
+        progressLine.append(el("span", { class: "bar-label", text: "Завдань зроблено: " + now.done + " з " + now.total }), bar(now.pct));
+      }
     };
     drawScore();
     progressWatchers.push(drawScore);
